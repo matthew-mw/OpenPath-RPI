@@ -1,20 +1,11 @@
+"""Build the recorded campus graph, including temporarily closed paths."""
+
 import json
+from pathlib import Path
 
 import networkx as nx
 
-try:
-    with open("../../data/locations.json") as f:
-        locations = json.load(f)
-except FileNotFoundError:
-    print("Location data file not found.")
-    locations = {}
-
-try:
-    with open("../../data/paths.json") as f:
-        paths = json.load(f)
-except FileNotFoundError:
-    print("Path data file not found.")
-    paths = {}
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
 class Node:
@@ -23,111 +14,65 @@ class Node:
         self.latitude = latitude
         self.longitude = longitude
 
-    # Should be close enough that the curvature of the earth doesn't matter for our purposes
-    # Should add more filters in later weeks (i.e. accessibility, stairs, ramps, etc.)
     def dist(self, other: "Node") -> float:
+        """Euclidean distance in coordinate degrees, not meters."""
         return (
             (self.latitude - other.latitude) ** 2 + (self.longitude - other.longitude) ** 2
         ) ** 0.5
 
 
-# Create a networkx graph
-G = nx.Graph()
+def build_graph(locations, paths):
+    """Build from validated data; buildings group doors, never connect them."""
+    graph = nx.Graph()
+    nodes = {}
+    endpoints = {}
+    for location in locations.values():
+        if "name" in location:
+            endpoints[location["id"]] = location["name"]
+            points = location["entrances"]
+        else:
+            points = [location]
+        for point in points:
+            lat, lon = point["coordinates"]
+            node = Node(point["id"], lat, lon)
+            nodes[node.name] = node
+            graph.add_node(node, weight=0, size=0, pos=(lat, lon))
 
-nodes = {}
+    for path in paths.values():
+        origin, destination = nodes[path["from"]], nodes[path["to"]]
+        graph.add_edge(origin, destination, weight=origin.dist(destination))
+    return graph, endpoints
 
-# Map of entrance ID to building name for easy lookup
-endpoints = {}
 
-for _, location_data in locations.items():
-    # Buildings have a "name" field, while nodes do not.
-    # We will use this to differentiate between the two.
-    if "name" in location_data:
-        name = location_data["name"]
-
-        location_id = location_data["id"]
-        endpoints[location_id] = name
-        lat, lon = location_data["coordinates"]
-        node = Node(location_id, lat, lon)
-        nodes[location_id] = node
-        G.add_node(node, weight=0, size=0, pos=(lat, lon))
-
-        for entrance in location_data["entrances"]:
-            entrance_id = entrance["id"]
-            lat, lon = entrance["coordinates"]
-
-            node = Node(entrance_id, lat, lon)
-
-            nodes[entrance_id] = node
-            G.add_node(node, weight=0, size=0, pos=(lat, lon))
-    else:
-        node_id = location_data["id"]
-        lat, lon = location_data["coordinates"]
-
-        node = Node(node_id, lat, lon)
-
-        nodes[node_id] = node
-        G.add_node(node, weight=0, size=0, pos=(lat, lon))
-
-# Add Edges and weight them by the distance between the two nodes
-for _, path in paths.items():
-    from_node = nodes[path["from"]]
-    to_node = nodes[path["to"]]
-    G.add_edge(from_node, to_node, weight=from_node.dist(to_node))
-
-# Calculate weighted shortest paths using Dijkstra
-paths = dict(nx.all_pairs_dijkstra_path(G, weight="weight"))
-
-landmark_hits = {}
-
-for origin, destinations in paths.items():
-    origin_id = origin.name
-
-    if origin_id not in endpoints:
-        continue
-
-    for destination, path in destinations.items():
-        destination_id = destination.name
-
-        if origin_id == destination_id:
-            continue
-
-        # Not an endpoint we want.
-        if destination_id not in endpoints:
-            continue
-
-        origin_name = endpoints[origin_id]
-        destination_name = endpoints[destination_id]
-
-        print(
-            f"Shortest path from {origin_name} "
-            f"to {destination_name}: "
-            f"{[node.name for node in path]}"
+def landmark_hits(graph, locations):
+    """Count distinct other buildings reachable through any pair of doors."""
+    routes = dict(nx.all_pairs_dijkstra_path(graph, weight="weight"))
+    reachable = {origin.name: {node.name for node in targets} for origin, targets in routes.items()}
+    doors = {
+        record["id"]: {door["id"] for door in record["entrances"]}
+        for record in locations.values()
+        if "name" in record
+    }
+    hits = {}
+    for origin, entrances in doors.items():
+        reached = set().union(*(reachable[door] for door in entrances))
+        hits[origin] = sum(
+            bool(reached & destination_doors)
+            for destination, destination_doors in doors.items()
+            if destination != origin
         )
-
-        landmark_hits[origin_id] = landmark_hits.get(origin_id, 0) + 1
-
-print("\nLandmark hits:")
-for landmark, hits in landmark_hits.items():
-    landmark_name = endpoints[landmark]
-    print(f"{landmark_name}: {hits} hits")
-    pass
+    return hits
 
 
-# Verify that the facts the network spat out makes sense.
+def main():
+    with (DATA_DIR / "locations.json").open() as source:
+        locations = json.load(source)
+    with (DATA_DIR / "paths.json").open() as source:
+        paths = json.load(source)
+    graph, endpoints = build_graph(locations, paths)
+    for landmark, hits in landmark_hits(graph, locations).items():
+        print(f"{endpoints[landmark]}: {hits} hits")
 
-try:
-    assert min(landmark_hits.values()) > 0, (
-        "No landmarks were hit in the paths. Check the graph and data."
-    )
-    assert max(landmark_hits.values()) < len(endpoints), (
-        "Some landmarks were hit too many times. Check the graph and data."
-    )
-    assert len(landmark_hits) == len(endpoints), (
-        "Not all landmarks were hit in the paths. Check the graph and data."
-    )
-    assert min(landmark_hits.values()) == max(landmark_hits.values()), (
-        "Landmarks were hit an unequal number of times. Check the graph and data."
-    )
-except AssertionError as e:
-    print(f"The data seems to be malformed: {e}")
+
+if __name__ == "__main__":
+    main()

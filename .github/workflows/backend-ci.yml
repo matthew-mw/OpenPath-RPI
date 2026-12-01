@@ -35,3 +35,6 @@ jobs:
 
       - name: Run conceptual routing scenarios
         run: python -m unittest locations.conceptual_tests
+
+      - name: Run data invariant checks
+        run: python -m unittest locations.data_invariant_tests
