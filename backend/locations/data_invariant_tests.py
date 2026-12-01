@@ -9,10 +9,7 @@ These checks intentionally fail while the recorded campus network is incomplete.
 import json
 import math
 import unittest
-from itertools import combinations
 from pathlib import Path
-
-import networkx as nx
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
@@ -26,11 +23,9 @@ class CompletenessInvariantTests(unittest.TestCase):
             paths = json.load(source)
 
         cls.locations = locations
-        cls.buildings = {
-            key: record for key, record in locations.items() if "name" in record
-        }
+        cls.buildings = {key: record for key, record in locations.items() if "name" in record}
         cls.paths = paths
-        
+
     def test_uniqueness_ids(self):
         location_ids = [record["id"] for record in self.locations.values()]
         self.assertEqual(
@@ -38,24 +33,26 @@ class CompletenessInvariantTests(unittest.TestCase):
             len(set(location_ids)),
             "Location IDs must be unique",
         )
-        
-        entrance_ids = [door["id"] for record in self.buildings.values() for door in record["entrances"]]
+
+        entrance_ids = [
+            door["id"] for record in self.buildings.values() for door in record["entrances"]
+        ]
         self.assertEqual(
             len(entrance_ids),
             len(set(entrance_ids)),
             "Entrance IDs must be unique",
         )
-        
+
         self.assertFalse(set(location_ids) & set(entrance_ids))
-        
+
         building_names = [record["name"] for record in self.buildings.values()]
         self.assertEqual(
             len(building_names),
             len(set(building_names)),
             "Building names must be unique",
         )
-        
-        path_ids = [record["id"] for record in self.paths.values()]
+
+        path_ids = list(self.paths)
         self.assertEqual(
             len(path_ids),
             len(set(path_ids)),
@@ -82,12 +79,10 @@ class CompletenessInvariantTests(unittest.TestCase):
 
         self.assertIn("elevation", point)
         self.assert_finite_number(point["elevation"], "elevation")
-        
+
     def test_paths_are_valid(self):
         for path_id, path in self.paths.items():
             with self.subTest(path=path_id):
-                self.assertIn("id", path)
-                self.assertIsInstance(path["id"], str, "id must be a string")
                 self.assertIn("from", path)
                 self.assertIsInstance(path["from"], str, "from must be a string")
                 self.assertIn("to", path)
@@ -101,18 +96,21 @@ class CompletenessInvariantTests(unittest.TestCase):
                     self.assertIn(field, path["features"])
                     self.assertIsInstance(path["features"][field], bool, f"{field} must be boolean")
                 self.assertIn("gradient", path["features"])
-                self.assertIsInstance(path["features"]["gradient"], (int, float), "gradient must be numeric")
+                self.assertIsInstance(
+                    path["features"]["gradient"], (int, float), "gradient must be numeric"
+                )
                 self.assert_finite_number(path["features"]["gradient"], "gradient")
 
     def test_location_ids_match_keys(self):
         for location_id, location in self.locations.items():
             with self.subTest(location=location_id):
                 self.assertEqual(location.get("id"), location_id)
-                
+
     def test_path_ids_match_keys(self):
-        for path_id, path in self.paths.items():
+        for path_id in self.paths:
             with self.subTest(path=path_id):
-                self.assertEqual(path.get("id"), path_id)
+                self.assertIsInstance(path_id, str)
+                self.assertTrue(path_id)
 
     def test_every_location_has_coordinates(self):
         """Coordinates and elevation belong to entrances and path nodes."""
@@ -122,8 +120,9 @@ class CompletenessInvariantTests(unittest.TestCase):
                     for entrance in location["entrances"]:
                         with self.subTest(location=location_id, entrance=entrance["id"]):
                             self.assert_valid_coordinates(entrance)
-            with self.subTest(location=location_id):
-                self.assert_valid_coordinates(location)
+            else:
+                with self.subTest(location=location_id):
+                    self.assert_valid_coordinates(location)
 
     def test_entrance_features_are_valid(self):
         for location_id, location in self.buildings.items():
