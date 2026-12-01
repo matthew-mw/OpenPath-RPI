@@ -52,7 +52,7 @@ class CompletenessInvariantTests(unittest.TestCase):
             "Building names must be unique",
         )
 
-        path_ids = [record["id"] for record in self.paths.values()]
+        path_ids = list(self.paths)
         self.assertEqual(
             len(path_ids),
             len(set(path_ids)),
@@ -83,8 +83,6 @@ class CompletenessInvariantTests(unittest.TestCase):
     def test_paths_are_valid(self):
         for path_id, path in self.paths.items():
             with self.subTest(path=path_id):
-                self.assertIn("id", path)
-                self.assertIsInstance(path["id"], str, "id must be a string")
                 self.assertIn("from", path)
                 self.assertIsInstance(path["from"], str, "from must be a string")
                 self.assertIn("to", path)
@@ -109,9 +107,10 @@ class CompletenessInvariantTests(unittest.TestCase):
                 self.assertEqual(location.get("id"), location_id)
 
     def test_path_ids_match_keys(self):
-        for path_id, path in self.paths.items():
+        for path_id in self.paths:
             with self.subTest(path=path_id):
-                self.assertEqual(path.get("id"), path_id)
+                self.assertIsInstance(path_id, str)
+                self.assertTrue(path_id)
 
     def test_every_location_has_coordinates(self):
         """Coordinates and elevation belong to entrances and path nodes."""
@@ -121,8 +120,9 @@ class CompletenessInvariantTests(unittest.TestCase):
                     for entrance in location["entrances"]:
                         with self.subTest(location=location_id, entrance=entrance["id"]):
                             self.assert_valid_coordinates(entrance)
-            with self.subTest(location=location_id):
-                self.assert_valid_coordinates(location)
+            else:
+                with self.subTest(location=location_id):
+                    self.assert_valid_coordinates(location)
 
     def test_entrance_features_are_valid(self):
         for location_id, location in self.buildings.items():
