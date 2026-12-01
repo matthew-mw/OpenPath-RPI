@@ -5,6 +5,8 @@ import BoardMap from './components/BoardMap.jsx';
 import CompassIndicator from './components/CompassIndicator.jsx';
 import ControlPanel from './components/ControlPanel.jsx';
 import RouteSummary from './components/RouteSummary.jsx';
+import useTheme from './hooks/useTheme.js';
+import ThemeToggle from './components/ThemeToggle.jsx';
 
 export default function App() {
   const [mapData, setMapData] = useState(null);
@@ -21,6 +23,7 @@ export default function App() {
   const [liveTracking, setLiveTracking] = useState(false);
   const { position: userPosition, status: locationStatus, start: startLocation } = useGeolocation();
   const trackingActive = liveTracking && locationStatus === 'ready' && Boolean(userPosition);
+  const { theme, toggle } = useTheme();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,6 +68,23 @@ export default function App() {
     setLiveTracking(false);
     setEndId(building?.id ?? null);
     setEndEntranceId(building?.nearestEntranceId ?? building?.entrances?.[0]?.id ?? null);
+  };
+
+  // Swap only the start/end location values. Entrance picks are tied to the
+  // physical door a building has selected, not to the start/end slot, so a
+  // swap resets each side to its new building's first entrance — the same
+  // as picking that building fresh via handleStartChange/handleEndChange —
+  // rather than carrying the old entrance pick along with the location.
+  const handleSwap = () => {
+    if (!startId && !endId) return;
+    setNavigating(false);
+    setLiveTracking(false);
+    const newStart = buildings.find((building) => building.id === endId) ?? null;
+    const newEnd = buildings.find((building) => building.id === startId) ?? null;
+    setStartId(newStart?.id ?? null);
+    setStartEntranceId(newStart?.entrances?.[0]?.id ?? null);
+    setEndId(newEnd?.id ?? null);
+    setEndEntranceId(newEnd?.entrances?.[0]?.id ?? null);
   };
 
   // Clicking a pin on the map is a shortcut for the same two fields: first
@@ -134,9 +154,15 @@ export default function App() {
   }
 
   const noRouteWarning = Boolean(startId && endId && !sameBuilding && routeNotFound);
+  const routeAnnouncement = route
+    ? `Route found from ${start?.name} to ${end?.name}. ${Math.round(route.distanceFt)} feet. ${route.accessibility_notes?.join(' ') ?? ''}`
+    : '';
 
   return (
     <div className="app-shell">
+      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {routeAnnouncement}
+      </div>
       <BoardMap
         route={route}
         buildings={buildings}
@@ -144,6 +170,8 @@ export default function App() {
         graphEdges={mapData.edges}
         startId={startId}
         endId={endId}
+        startEntranceId={startEntranceId}
+        endEntranceId={endEntranceId}
         navigating={navigating}
         liveTracking={trackingActive}
         destinationName={end?.name}
@@ -154,9 +182,11 @@ export default function App() {
       />
       <div className="app-overlay-layer">
         <CompassIndicator />
+        <ThemeToggle theme={theme} onToggle={toggle} />
         {!routeLoading && route && (
           <RouteSummary
             route={route}
+            startName={start?.name}
             destinationName={end?.name}
             navigating={navigating}
             liveTracking={trackingActive}
@@ -179,6 +209,7 @@ export default function App() {
             end={end}
             onStartChange={handleStartChange}
             onEndChange={handleEndChange}
+            onSwap={handleSwap}
             startEntranceId={startEntranceId}
             onStartEntranceChange={setStartEntranceId}
             endEntranceId={endEntranceId}
@@ -191,7 +222,9 @@ export default function App() {
             }}
             sameBuildingWarning={sameBuilding}
             noRouteWarning={noRouteWarning}
-            noRouteMessage={noRouteWarning ? activeRouteFailure?.message : null}
+            noRouteMessage={noRouteWarning
+              ? `${activeRouteFailure?.message ?? 'No route recorded.'} Campus connections are incomplete; an unavailable route is not evidence that no accessible path exists.`
+              : null}
             routeLoading={routeLoading}
             routeError={routeError}
             userPosition={userPosition}

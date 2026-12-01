@@ -120,11 +120,23 @@
   color: var(--ink-dim);
   white-space: nowrap;
   margin-bottom: 2px;
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+  text-shadow:
+    0 0 3px var(--label-halo),
+    0 0 3px var(--label-halo),
+    0 0 3px var(--label-halo),
+    0 0 3px var(--label-halo),
+    0 0 6px var(--label-halo);
 }
 .pin-label-active {
   font-weight: 700;
   color: var(--ink);
+}
+
+:root[data-theme='dark'] .pin-label {
+  color: #f1f3f4;
+}
+:root[data-theme='dark'] .pin-label-active {
+  color: #ffffff;
 }
 
 .junction-dot-container {
@@ -299,7 +311,7 @@
   position: absolute;
   top: 18px;
   left: 18px;
-  width: 300px;
+  width: 340px;
   max-width: calc(100vw - 36px);
   display: flex;
   align-items: center;
@@ -330,9 +342,7 @@
   font-weight: 700;
   color: #ffffff;
   letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .instruction-secondary {
@@ -403,6 +413,32 @@
   background: repeating-linear-gradient(to bottom, var(--map-border-strong) 0 3px, transparent 3px 6px);
 }
 
+.swap-button {
+  /* A normal row below everything else in the fields column (not absolutely
+     positioned over a field), so it can never sit behind or overlap either
+     search box regardless of how tall the entrance pickers make the column. */
+  align-self: center;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--map-field);
+  border: 1.5px solid var(--map-border-strong);
+  color: var(--ink-dim);
+  transition: background 160ms var(--ease-board), color 160ms var(--ease-board), border-color 160ms var(--ease-board), transform 160ms var(--ease-board);
+}
+.swap-button:hover {
+  background: var(--map-accent-soft);
+  color: var(--map-accent);
+  border-color: rgba(26, 115, 232, 0.28);
+}
+.swap-button:active {
+  transform: scale(0.92);
+}
+
 .control-panel-hint {
   margin: 0;
   font-size: 12px;
@@ -462,9 +498,9 @@
 .search-input {
   width: 100%;
   background: var(--map-field);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--field-border);
   border-radius: 8px;
-  padding: 10px 12px 10px 30px;
+  padding: 10px 42px 10px 30px;
   font-size: 14px;
   color: var(--ink);
   transition: border-color 160ms var(--ease-board), background 160ms var(--ease-board);
@@ -473,8 +509,32 @@
   color: var(--ink-faint);
 }
 .search-input:focus {
-  background: #ffffff;
+  background: var(--panel-bg);
   border-color: var(--map-accent);
+}
+
+.search-clear {
+  position: absolute;
+  right: 4px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 22px;
+  cursor: pointer;
+}
+.search-clear:hover {
+  background: var(--map-field);
+  color: var(--ink);
+}
+.search-clear:focus-visible {
+  outline: 2px solid var(--map-accent);
+  outline-offset: -2px;
 }
 
 .search-listbox {
@@ -546,7 +606,7 @@
   gap: 7px;
   align-self: flex-start;
   background: var(--map-field);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--field-border);
   border-radius: 999px;
   padding: 7px 13px 7px 11px;
   font-size: 13px;
@@ -590,7 +650,7 @@
   align-items: center;
   gap: 4px;
   background: var(--map-field);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--field-border);
   border-radius: 999px;
   padding: 5px 10px;
   font-size: 12.5px;
@@ -598,6 +658,17 @@
   color: var(--ink-dim);
   transition: background 160ms var(--ease-board), color 160ms var(--ease-board), border-color 160ms var(--ease-board);
 }
+.entrance-chip.is-accessible {
+  color: var(--accessible);
+}
+.entrance-chip.is-inaccessible {
+  background: var(--alert-soft);
+  color: var(--alert);
+}
+.entrance-chip.is-unverified {
+  color: var(--ink-faint);
+}
+
 .entrance-chip.is-active {
   background: var(--map-accent-soft);
   color: var(--map-accent);
@@ -678,6 +749,31 @@
   background: var(--alert);
 }
 
+.route-directions {
+  max-height: 10rem;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.route-directions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.route-directions ol {
+  margin: 8px 0;
+  padding-left: 1.5rem;
+}
+.route-directions li + li {
+  margin-top: 4px;
+}
+.route-provisional {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 640px) {
@@ -688,10 +784,13 @@
     right: 12px;
     width: auto;
     max-width: none;
+    max-height: calc(100dvh - 220px);
+    overflow-y: auto;
   }
   .board-hud {
     right: 12px;
-    bottom: 196px;
+    top: 68px;
+    bottom: auto;
   }
   .route-summary {
     left: 12px;
@@ -712,4 +811,52 @@
     width: 38px;
     height: 38px;
   }
+}
+
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 80px;
+  z-index: 1000;
+  display: inline-flex;
+  gap: 0;
+  align-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 8px;
+  font-size: 1rem;
+  background: var(--panel-bg);
+  color: var(--ink);
+  border: 1px solid var(--map-border-strong);
+  border-radius: 999px;
+}
+.theme-toggle-label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition: max-width 180ms ease, opacity 180ms ease;
+}
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  gap: 8px;
+  padding-inline: 12px;
+}
+.theme-toggle:hover .theme-toggle-label,
+.theme-toggle:focus-visible .theme-toggle-label {
+  max-width: 120px;
+  opacity: 1;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

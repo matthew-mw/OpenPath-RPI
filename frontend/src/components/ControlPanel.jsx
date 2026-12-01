@@ -8,6 +8,7 @@ export default function ControlPanel({
   end,
   onStartChange,
   onEndChange,
+  onSwap,
   startEntranceId,
   onStartEntranceChange,
   endEntranceId,
@@ -26,9 +27,22 @@ export default function ControlPanel({
   return (
     <section className="control-panel" aria-label="Route controls" data-no-pan>
       <header className="control-panel-header">
-        <span className="brand-wordmark">OpenPath</span>
+        <span className="brand-wordmark">OpenPath RPI</span>
         <span className="brand-subtitle">Accessible RPI Routes</span>
       </header>
+
+      {routeLoading && <p className="control-panel-hint" role="status">Finding a route…</p>}
+      {routeError && <p className="control-panel-warning" role="alert">Route request failed: {routeError}</p>}
+      {sameBuildingWarning && (
+        <p className="control-panel-warning" role="alert">
+          You are not going anywhere: choose two different locations.
+        </p>
+      )}
+      {noRouteWarning && (
+        <p className="control-panel-warning" role="alert">
+          {noRouteMessage || 'No accessible path found between these buildings.'}
+        </p>
+      )}
 
       <div className="control-panel-fields">
         <SearchField
@@ -66,6 +80,21 @@ export default function ControlPanel({
           selectedId={endEntranceId}
           onChange={onEndEntranceChange}
         />
+        {(start || end) && (
+          <button
+            type="button"
+            className="swap-button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onSwap}
+            aria-label="Swap starting point and destination"
+            data-no-pan
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M7 4v13M7 4 3 8M7 4l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M17 20V7M17 20l4-4M17 20l-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {locationStatus === 'denied' && (
@@ -96,23 +125,9 @@ export default function ControlPanel({
 
       <StairsToggle checked={avoidStairs} onChange={onAvoidStairsChange} />
 
-      {routeLoading && (
-        <p className="control-panel-hint" role="status">Finding a route…</p>
-      )}
-      {routeError && (
-        <p className="control-panel-warning" role="alert">Route request failed: {routeError}</p>
-      )}
-
-      {sameBuildingWarning && (
-        <p className="control-panel-warning" role="alert">
-          You are not going anywhere: choose two different locations.
-        </p>
-      )}
-      {noRouteWarning && (
-        <p className="control-panel-warning" role="alert">
-          {noRouteMessage || 'No accessible path found between these buildings.'}
-        </p>
-      )}
+      <footer className="control-panel-footer">
+        <a href="#/about">About OpenPath RPI</a>
+      </footer>
     </section>
   );
 }
