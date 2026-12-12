@@ -26,6 +26,10 @@ export function fetchMap(signal) {
   return request('/api/map/', { signal });
 }
 
+export function fetchGraphStats(signal) {
+  return request('/api/graphstats/', { signal });
+}
+
 export function fetchRoute({ startId, destinationId, startEntranceId, destinationEntranceId, avoidStairs }, signal) {
   return request('/api/route/', {
     method: 'POST',

@@ -23,12 +23,20 @@ export default function ControlPanel({
   userPosition,
   locationStatus,
   onNeedLocation,
+  graphStats,
 }) {
   return (
     <section className="control-panel" aria-label="Route controls" data-no-pan>
       <header className="control-panel-header">
         <span className="brand-wordmark">OpenPath RPI</span>
         <span className="brand-subtitle">Accessible RPI Routes</span>
+        {graphStats && (
+          <div className="graph-stats-bar" aria-label="Campus graph status">
+            <span>{graphStats.nodes} nodes</span>
+            <span>{graphStats.edges} paths</span>
+            <span>{graphStats.connected_components} connected areas</span>
+          </div>
+        )}
       </header>
 
       {routeLoading && <p className="control-panel-hint" role="status">Finding a route…</p>}

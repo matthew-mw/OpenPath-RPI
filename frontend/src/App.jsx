@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchMap, fetchRoute } from './api/client.js';
+import { fetchGraphStats, fetchMap, fetchRoute } from './api/client.js';
 import useGeolocation from './hooks/useGeolocation.js';
 import BoardMap from './components/BoardMap.jsx';
 import CompassIndicator from './components/CompassIndicator.jsx';
@@ -11,6 +11,7 @@ import ThemeToggle from './components/ThemeToggle.jsx';
 export default function App() {
   const [mapData, setMapData] = useState(null);
   const [mapError, setMapError] = useState(null);
+  const [graphStats, setGraphStats] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [startId, setStartId] = useState(null);
   const [endId, setEndId] = useState(null);
@@ -37,6 +38,16 @@ export default function App() {
       })
       .catch((error) => {
         if (error.name !== 'AbortError') setMapError(error.message);
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchGraphStats(controller.signal)
+      .then(setGraphStats)
+      .catch((error) => {
+        if (error.name !== 'AbortError') setGraphStats(null);
       });
     return () => controller.abort();
   }, [reloadKey]);
@@ -230,6 +241,7 @@ export default function App() {
             userPosition={userPosition}
             locationStatus={locationStatus}
             onNeedLocation={startLocation}
+            graphStats={graphStats}
           />
         )}
       </div>
