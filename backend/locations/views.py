@@ -91,6 +91,7 @@ class RouteView(APIView):
             data["start_id"],
             data["destination_id"],
             avoid_stairs=data["avoid_stairs"],
+            max_gradient=data["max_gradient"],
             start_entrance_id=data.get("start_entrance_id", ""),
             destination_entrance_id=data.get("destination_entrance_id", ""),
         )
@@ -101,6 +102,7 @@ class RouteView(APIView):
                 data["avoid_stairs"],
                 start_entrance_id=data.get("start_entrance_id", ""),
                 destination_entrance_id=data.get("destination_entrance_id", ""),
+                max_gradient=data.get("max_gradient"),
             ):
                 detail = "Construction blocks prevent travel between these locations."
             else:

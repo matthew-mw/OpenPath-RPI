@@ -1,6 +1,7 @@
 import EntrancePicker from './EntrancePicker.jsx';
 import SearchField from './SearchField.jsx';
 import StairsToggle from './StairsToggle.jsx';
+import GradientFilter from './GradientFilter.jsx';
 
 export default function ControlPanel({
   buildings,
@@ -24,6 +25,8 @@ export default function ControlPanel({
   locationStatus,
   onNeedLocation,
   graphStats,
+  maxGradient,
+  onMaxGradientChange,
 }) {
   return (
     <section className="control-panel" aria-label="Route controls" data-no-pan>
@@ -132,6 +135,7 @@ export default function ControlPanel({
       )}
 
       <StairsToggle checked={avoidStairs} onChange={onAvoidStairsChange} />
+      <GradientFilter value={maxGradient} onChange={onMaxGradientChange} />
 
       <footer className="control-panel-footer">
         <a href="#/about">About OpenPath RPI</a>

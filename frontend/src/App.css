@@ -416,6 +416,24 @@
   position: relative;
 }
 
+.gradient-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.gradient-filter select {
+  min-width: 128px;
+  padding: 7px 9px;
+  border: 1px solid var(--map-border-strong);
+  border-radius: 8px;
+  background: var(--map-field);
+  color: var(--ink);
+}
+
 .control-panel-fields::before {
   content: '';
   position: absolute;

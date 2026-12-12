@@ -21,6 +21,7 @@ class RouteRequestSerializer(serializers.Serializer):
     start_entrance_id = serializers.CharField(required=False, allow_blank=True)
     destination_entrance_id = serializers.CharField(required=False, allow_blank=True)
     avoid_stairs = serializers.BooleanField(required=False, default=False)
+    max_gradient = serializers.FloatField(required=False, allow_null=True, min_value=0, default=None)
 
 
 class RouteResponseSerializer(serializers.Serializer):

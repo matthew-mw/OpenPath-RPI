@@ -292,6 +292,7 @@ def _find_node_path(
     include_construction=False,
     start_entrance_id="",
     destination_entrance_id="",
+    max_gradient=None,
 ):
     graph = get_graph()
     locations = {node["id"]: node for node in graph["nodes"]}
@@ -310,6 +311,9 @@ def _find_node_path(
         if (edge_type == "construction" and not include_construction) or (
             avoid_stairs and (edge_type == "stairs" or edge.get("features", {}).get("stairs"))
         ):
+            continue
+        gradient = edge.get("features", {}).get("gradient")
+        if max_gradient is not None and isinstance(gradient, (int, float)) and abs(gradient) > max_gradient:
             continue
         a, b = nodes.get(edge["a"]), nodes.get(edge["b"])
         if not a or not b:
@@ -368,6 +372,7 @@ def construction_blocks_route(
     avoid_stairs=False,
     start_entrance_id="",
     destination_entrance_id="",
+    max_gradient=None,
 ):
     return (
         _find_node_path(
@@ -377,6 +382,7 @@ def construction_blocks_route(
             include_construction=True,
             start_entrance_id=start_entrance_id,
             destination_entrance_id=destination_entrance_id,
+            max_gradient=max_gradient,
         )
         is not None
     )
@@ -384,7 +390,12 @@ def construction_blocks_route(
 
 # Build the route response directly from physical entrance and path points.
 def find_route(
-    start_id, destination_id, avoid_stairs=False, start_entrance_id="", destination_entrance_id=""
+    start_id,
+    destination_id,
+    avoid_stairs=False,
+    start_entrance_id="",
+    destination_entrance_id="",
+    max_gradient=None,
 ):
     result = _find_node_path(
         start_id,
@@ -392,6 +403,7 @@ def find_route(
         avoid_stairs,
         start_entrance_id=start_entrance_id,
         destination_entrance_id=destination_entrance_id,
+        max_gradient=max_gradient,
     )
     if result is None or start_id == destination_id:
         return None

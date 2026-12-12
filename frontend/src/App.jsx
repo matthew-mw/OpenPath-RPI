@@ -18,6 +18,7 @@ export default function App() {
   const [startEntranceId, setStartEntranceId] = useState(null);
   const [endEntranceId, setEndEntranceId] = useState(null);
   const [avoidStairs, setAvoidStairs] = useState(false);
+  const [maxGradient, setMaxGradient] = useState(null);
   const [routeResult, setRouteResult] = useState(null);
   const [routeFailure, setRouteFailure] = useState(null);
   const [navigating, setNavigating] = useState(false);
@@ -60,7 +61,7 @@ export default function App() {
   const end = buildings.find((building) => building.id === endId) ?? null;
   const sameBuilding = Boolean(startId && endId && startId === endId);
   const routeKey = startId && endId && !sameBuilding && mapData
-    ? JSON.stringify([startId, endId, startEntranceId, endEntranceId, avoidStairs])
+    ? JSON.stringify([startId, endId, startEntranceId, endEntranceId, avoidStairs, maxGradient])
     : null;
   const route = routeResult?.key === routeKey ? routeResult.value : null;
   const activeRouteFailure = routeFailure?.key === routeKey ? routeFailure : null;
@@ -133,6 +134,7 @@ export default function App() {
       startEntranceId,
       destinationEntranceId: endEntranceId,
       avoidStairs,
+      maxGradient,
     }, controller.signal)
       .then((value) => {
         setRouteFailure(null);
@@ -147,7 +149,7 @@ export default function App() {
         });
       });
     return () => controller.abort();
-  }, [startId, endId, startEntranceId, endEntranceId, avoidStairs, sameBuilding, mapData, routeKey]);
+  }, [startId, endId, startEntranceId, endEntranceId, avoidStairs, maxGradient, sameBuilding, mapData, routeKey]);
 
   if (!mapData && !mapError) {
     return <div className="app-status" role="status">Loading campus map…</div>;
@@ -242,6 +244,12 @@ export default function App() {
             locationStatus={locationStatus}
             onNeedLocation={startLocation}
             graphStats={graphStats}
+            maxGradient={maxGradient}
+            onMaxGradientChange={(value) => {
+              setNavigating(false);
+              setLiveTracking(false);
+              setMaxGradient(value);
+            }}
           />
         )}
       </div>

@@ -30,7 +30,7 @@ export function fetchGraphStats(signal) {
   return request('/api/graphstats/', { signal });
 }
 
-export function fetchRoute({ startId, destinationId, startEntranceId, destinationEntranceId, avoidStairs }, signal) {
+export function fetchRoute({ startId, destinationId, startEntranceId, destinationEntranceId, avoidStairs, maxGradient }, signal) {
   return request('/api/route/', {
     method: 'POST',
     signal,
@@ -40,6 +40,7 @@ export function fetchRoute({ startId, destinationId, startEntranceId, destinatio
       start_entrance_id: startEntranceId ?? '',
       destination_entrance_id: destinationEntranceId ?? '',
       avoid_stairs: avoidStairs,
+      max_gradient: maxGradient,
     }),
   });
 }
