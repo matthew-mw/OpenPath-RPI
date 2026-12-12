@@ -1,6 +1,7 @@
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .disjoint_set import DisjointSet
 from .graph import construction_blocks_route, find_route, get_graph, get_locations
 from .serializers import LocationSerializer, RouteRequestSerializer
 
@@ -10,6 +11,32 @@ class MapGraphView(APIView):
 
     def get(self, request):
         return Response(get_graph())
+
+
+class GraphStatsView(APIView):
+    """GET /api/graphstats/ — connectivity counts for map-data review."""
+
+    def get(self, request):
+        graph = get_graph()
+        points = graph.get("nodes", [])
+        point_ids = {point["id"] for point in points}
+        sets = DisjointSet(point_ids)
+        valid_edges = 0
+        for edge in graph.get("edges", []):
+            if edge.get("a") in point_ids and edge.get("b") in point_ids:
+                sets.union(edge["a"], edge["b"])
+                valid_edges += 1
+        groups = sets.groups()
+        largest = max((len(group) for group in groups), default=0)
+        return Response(
+            {
+                "nodes": len(point_ids),
+                "edges": valid_edges,
+                "connected_components": len(groups),
+                "largest_component": largest,
+                "isolated_nodes": sum(len(group) == 1 for group in groups),
+            }
+        )
 
 
 class LocationListView(APIView):

@@ -49,7 +49,7 @@ ELEVATION_BATCH = 100
 
 def read_areas(kml_path):
     """Return {area name: [(lat, lng), ...]} for every polygon in the KML."""
-    root = ET.parse(kml_path).getroot()
+    root = ETG.parse(kml_path).getroot()
     areas = {}
     for placemark in root.iterfind(".//kml:Placemark", KML_NS):
         ring = placemark.find(".//kml:Polygon//kml:coordinates", KML_NS)

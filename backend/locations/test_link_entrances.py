@@ -48,18 +48,14 @@ LOCATIONS = {
         "name": "Near",
         "entrances": [entrance("L01A", 42.00001, -73.0), entrance("L01B", 42.0, -73.00031, True)],
     },
-
     # Building with an entrance too far from the walkway network.
     "L02": {"id": "L02", "name": "Far", "entrances": [entrance("L02A", 42.01, -73.0)]},
-
     # Building with an entrance that is already linked.
     "L03": {"id": "L03", "name": "Linked", "entrances": [entrance("L03A", 42.0, -73.0003)]},
-
     # Nodes connected to the existing walkway network.
     "N001": {"id": "N001", "coordinates": [42.0, -73.0], "elevation": 11.0},
     "N002": {"id": "N002", "coordinates": [42.0, -73.0001], "elevation": 11.0},
     "N003": {"id": "N003", "coordinates": [42.0, -73.0002], "elevation": 11.0},
-
     # Disconnected node near L01A that should not be selected.
     "N009": {"id": "N009", "coordinates": [42.00001, -73.00001], "elevation": 11.0},
 }

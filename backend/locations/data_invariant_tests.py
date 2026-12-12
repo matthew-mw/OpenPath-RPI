@@ -11,6 +11,8 @@ import math
 import unittest
 from pathlib import Path
 
+from .disjoint_set import DisjointSet
+
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
@@ -146,6 +148,16 @@ class CompletenessInvariantTests(unittest.TestCase):
         for building_id, building in self.buildings.items():
             with self.subTest(building=building_id):
                 self.assertTrue(building["entrances"], f"{building['name']} has no entrances")
+
+    def test_disjoint_set_counts_connected_components(self):
+        sets = DisjointSet(("N001", "N002", "N003", "isolated"))
+        sets.union("N001", "N002")
+        sets.union("N002", "N003")
+
+        self.assertEqual(
+            {frozenset(group) for group in sets.groups()},
+            {frozenset({"N001", "N002", "N003"}), frozenset({"isolated"})},
+        )
 
 
 if __name__ == "__main__":
